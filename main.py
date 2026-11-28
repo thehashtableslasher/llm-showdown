@@ -8,6 +8,7 @@ import readline
 from workflows.react import react_graph
 from workflows.pax import pax_graph
 from workflows.pax_replanner import pax_replanner_graph
+from workflows.react_reflection import react_reflection_graph
 
 from langchain.messages import HumanMessage
 from langchain_ollama import ChatOllama
@@ -52,7 +53,8 @@ if __name__ == "__main__":
     workflows = {
         "react": react_graph,
         "pax": pax_graph,
-        "pax_replanner": pax_replanner_graph
+        "pax_replanner": pax_replanner_graph,
+        "react_reflection": react_reflection_graph
     }
     
     if len(sys.argv) < 2:
