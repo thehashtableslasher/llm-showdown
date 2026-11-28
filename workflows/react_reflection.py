@@ -27,7 +27,7 @@ class ThinkerResult(BaseModel):
     justification: str = Field(..., description="A brief (< 100 words) rationale of what led you to choose the next step.")
     
 class CriticResult(BaseModel):
-    next_step: Literal["next_step", "done"] = Field(..., description="The next action to take.")
+    next_step: Literal["thinker", "done"] = Field(..., description="The next action to take.")
     justification: str = Field(..., description="A brief (< 100 words) rationale of what led you to choose the next step.")
 
 def react_reflection_graph(llm):
@@ -44,25 +44,23 @@ def react_reflection_graph(llm):
 
     def thinker(state):
         system_prompt = """
-        <system_prompt>
-            <background>{background}</background>
-
-            <role>
-                Determine the next step to fufill the user's ANDES request, based on the steps that have already been performed.
+        # Background
+        {background}
+        
+        # Role
+        Determine the next step to fufill the user's ANDES request, based on the steps that have already been performed. You should select from the following categories:
                 
-                <category name="load_model">Load a local model or test case.</category>
-                <category name="add_fault">Add a bus fault to the loaded model.</category>
-                <category name="add_trip">Add a device trip to the loaded model.</category>
-                <category name="run_tds">Run a time-domain simulation on an ALREADY LOADED model.</category>
-                <category name="critic">Wrap everything up and report the results to the user.</category>
-            </role>
-            
-            <constraints>
-                <constraint>Do not provide any additional output, aside from the next step and justification.</constraint>
-                <constraint>Do not provide nothing as a response -- your output MUST be a valid JSON object that conforms to the provided schema.</constraint>
-                <constraint>A model MUST be loaded before using the "run_tds" step. Do not attempt to go to that step if a "load_model" step isn't present in the conversation.</constraint>
-            </constraints>
-        </system_prompt>
+        * load_model - Load a local model or test case.
+        * add_fault - Add a bus fault to the loaded model.
+        * add_trip - Add a device trip to the loaded model.
+        * run_tds - Run a time-domain simulation on an ALREADY LOADED model.
+        * critic - Wrap everything up and report the results to the user.
+        
+        # Constraints
+        * If you select "run_tds" as your first step, I will kill you.
+        * Do not provide any additional output, aside from the next step and justification.
+        * Do not provide nothing as a response -- your output MUST be a valid JSON object that conforms to the provided schema.
+        * A model MUST be loaded before using the "run_tds" step. If "load_model" isn't present in the conversation, don't try it.
         """.format(background=background)
         
         messages = [SystemMessage(content=system_prompt)] + state["messages"]
@@ -90,7 +88,7 @@ def react_reflection_graph(llm):
             <background>{background}</background>
 
             <role>
-                If the steps completed in the conversation history have led to an adequate result, return a next step value of "done". Otherwise, return "next_step".
+                If the steps completed in the conversation history have led to an adequate result, return a next step value of "done". Otherwise, return "thinker".
             </role>
         </system_prompt>
         """.format(background=background)
@@ -98,7 +96,7 @@ def react_reflection_graph(llm):
         messages = [SystemMessage(content=system_prompt)] + state["messages"]
         
         while True:
-            llm_structured = llm.with_structured_output(ReplannerResult, include_raw=True)
+            llm_structured = llm.with_structured_output(CriticResult, include_raw=True)
             message = llm_structured.invoke(messages)
             if message["parsed"] is not None:
                 break
