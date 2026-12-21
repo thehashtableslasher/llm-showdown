@@ -23,7 +23,7 @@ class ReActState(MessagesState):
     next_step: str
 
 class ThinkerResult(BaseModel):
-    next_step: Literal["add_fault", "add_trip", "load_model", "run_tds", "done"] = Field(..., description="The next action to take.")
+    next_step: Literal["add_fault", "add_trip", "load_model", "run_pflow", "run_tds", "done"] = Field(..., description="The next action to take.")
     justification: str = Field(..., description="A brief (< 100 words) rationale of what led you to choose the next step.")
 
 def react_graph(llm):
@@ -49,6 +49,7 @@ def react_graph(llm):
                 <category name="load_model">Load a local model or test case.</category>
                 <category name="add_fault">Add a bus fault to the loaded model.</category>
                 <category name="add_trip">Add a device trip to the loaded model.</category>
+                <category name="run_pflow">Run a power flow simulation on an ALREADY LOADED model.</category>
                 <category name="run_tds">Run a time-domain simulation on an ALREADY LOADED model.</category>
                 <category name="done">Wrap everything up and report the results to the user.</category>
             </role>
@@ -105,6 +106,7 @@ def react_graph(llm):
     graph.add_node("load_model", LoadModelNode(llm))
     graph.add_node("add_fault", AddFaultNode(llm))
     graph.add_node("add_trip", AddTripNode(llm))
+    graph.add_node("run_pflow", RunPFlowNode())
     graph.add_node("run_tds", RunTDSNode())
     graph.add_node("tools", ToolNode(TOOLS))
     graph.add_node("done", done)
@@ -114,6 +116,7 @@ def react_graph(llm):
     graph.add_edge("load_model", "tools")
     graph.add_edge("add_fault", "tools")
     graph.add_edge("add_trip", "tools")
+    graph.add_edge("run_pflow", "tools")
     graph.add_edge("run_tds", "tools")
     graph.add_edge("tools", "thinker")
     graph.add_edge("done", END)
