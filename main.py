@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import configparser
+from dataclasses import dataclass
 import os
 import sys
 import readline
@@ -10,9 +11,16 @@ from workflows.pax import pax_graph
 from workflows.pax_replanner import pax_replanner_graph
 from workflows.react_reflection import react_reflection_graph
 
+from langchain_core.language_models import BaseChatModel
 from langchain.messages import HumanMessage
 from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
+from langgraph.channels import UntrackedValue
+from typing import Annotated
+
+@dataclass
+class AgentContext:
+    model: BaseChatModel
 
 def get_model(cfgfile):
     cfg = configparser.ConfigParser()
@@ -67,7 +75,8 @@ if __name__ == "__main__":
         print("Usage: {} <{}>".format(sys.argv[0], "|".join(workflows.keys())))
         sys.exit(-1)
     
-    graph, conversation = graphfunc(get_model(cfgfile))
+    model = get_model(cfgfile)
+    graph, conversation = graphfunc(model)
     
     if os.path.exists(histfile):
         readline.read_history_file(histfile)
@@ -79,7 +88,7 @@ if __name__ == "__main__":
                 conversation["messages"].append(HumanMessage(content=content))
                 last_message = None
                 
-                for step in graph.stream(conversation, stream_mode="values"):
+                for step in graph.stream(conversation, context=AgentContext(model=model), stream_mode="values"):
                     if last_message is not step["messages"][-1]:
                         last_message = step["messages"][-1]
                         last_message.pretty_print()

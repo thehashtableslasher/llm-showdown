@@ -3,11 +3,15 @@
 import configparser
 import sys
 
+from langchain_core.language_models import BaseChatModel
+from dataclasses import dataclass
 from langchain_core.documents.base import Blob
 from langchain_community.document_loaders.parsers import LLMImageBlobParser
 from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
 from langchain.messages import HumanMessage
+from langchain.agents import create_agent
+from langchain.tools import tool, ToolRuntime
 
 def get_model(cfgfile):
     cfg = configparser.ConfigParser()
@@ -41,14 +45,28 @@ def get_model(cfgfile):
         else:
             return model
 
+
+@dataclass
+class AgentContext:
+    llm: BaseChatModel
+    
+@tool
+def search(image_path: str, runtime: ToolRuntime[AgentContext]) -> str:
+    """Have an LLM describe an image to you."""
+    print(runtime.context.llm)
+    parser = LLMImageBlobParser(model=runtime.context.llm, prompt="Describe this image in detail.")
+    return "".join(doc.page_content for doc in parser.parse(Blob.from_path(path)))
+
+
+agent = create_agent(model=model, tools=[describe])
+
 if __name__ == "__main__":
     cfgfile = "config.ini"
     path = sys.argv[1]
     
     model = get_model(cfgfile)
     assert model is not None
-    
-    parser = LLMImageBlobParser(model=model, prompt="Describe this image in detail.")
+    print(model)
     
     for doc in parser.parse(Blob.from_path(path)):
         print(doc.page_content)
