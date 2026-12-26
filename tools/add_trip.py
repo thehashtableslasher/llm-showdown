@@ -4,10 +4,10 @@ from langchain.tools import tool, ToolRuntime
 from langgraph.types import Command
 from typing_extensions import Literal
 
-from ._common import test_recreate_andes, ToolCallerNode
+from ._common import *
 
 @tool
-def add_trip(kind: Literal["GENROU", "PQ", "Line"], device: str, ttrip: float, runtime: ToolRuntime) -> Command:
+def add_trip(kind: Literal["GENROU", "PQ", "Line"], device: str, ttrip: float, runtime: ToolRuntime[AgentContext]) -> Command:
     '''
     Add a device trip to the loaded model.
     

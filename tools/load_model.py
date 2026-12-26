@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 
 import json
+from dataclasses import dataclass
 
 import andes
 from langchain.tools import tool, ToolRuntime
 from langgraph.types import Command
 from langchain.messages import ToolMessage
 
-from ._common import test_recreate_andes, ToolCallerNode
+from ._common import *
 
 @tool
-def load_model(filename: str, test_case: bool, runtime: ToolRuntime) -> Command:
+def load_model(filename: str, test_case: bool, runtime: ToolRuntime[AgentContext]) -> Command:
     '''
     Load a model in a specified path.
     

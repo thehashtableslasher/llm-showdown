@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 
 import configparser
-from dataclasses import dataclass
 import os
 import sys
 import readline
@@ -10,6 +9,7 @@ from workflows.react import react_graph
 from workflows.pax import pax_graph
 from workflows.pax_replanner import pax_replanner_graph
 from workflows.react_reflection import react_reflection_graph
+from tools import AgentContext
 
 from langchain_core.language_models import BaseChatModel
 from langchain.messages import HumanMessage
@@ -17,10 +17,7 @@ from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
 from langgraph.channels import UntrackedValue
 from typing import Annotated
-
-@dataclass
-class AgentContext:
-    model: BaseChatModel
+from pydantic import BaseModel, Field
 
 def get_model(cfgfile):
     cfg = configparser.ConfigParser()

@@ -9,7 +9,7 @@ from langchain.messages import AIMessage
 from langchain.tools import tool, ToolException, ToolRuntime
 from typing_extensions import TypedDict, Literal, Optional
 
-from ._common import recreate_andes
+from ._common import *
 
 class PFlowGeneratorResult(TypedDict):
     gen_id: str
@@ -33,7 +33,7 @@ class PFlowResult(TypedDict):
     lines: Optional[list[PFlowLineResult]]
 
 @tool
-def run_pflow(runtime: ToolRuntime) -> list[PFlowResult]:
+def run_pflow(runtime: ToolRuntime[AgentContext]) -> list[PFlowResult]:
     '''
     Run a power flow simulation on the model.
     '''
@@ -42,9 +42,7 @@ def run_pflow(runtime: ToolRuntime) -> list[PFlowResult]:
         raise ToolException("No model is loaded (run load_model first)")
         
     ss = recreate_andes(runtime.state["ss_steps"])
-        
-    print(ss)
-    #ss = copy.deepcopy(ss)
+
     ss.setup()
     ss.PFlow.run()
     

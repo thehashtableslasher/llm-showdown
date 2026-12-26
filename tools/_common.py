@@ -1,10 +1,19 @@
 #!/usr/bin/env python3
 
+from dataclasses import dataclass
+
 import andes
+from langchain_core.language_models import BaseChatModel
 from langchain_core.runnables import Runnable
 from langchain.messages import HumanMessage, SystemMessage, ToolMessage
 from langgraph.types import Command
 from typing_extensions import Literal, Optional, TypedDict
+
+from ._common import *
+
+@dataclass
+class AgentContext:
+    model: BaseChatModel
 
 def recreate_andes(ss_steps):
     ss = getattr(andes, ss_steps[0]["func"])(*ss_steps[0].get("args", []), **ss_steps[0].get("kwargs", {}))

@@ -3,10 +3,10 @@
 from langchain.tools import tool, ToolException, ToolRuntime
 from langgraph.types import Command
 
-from ._common import test_recreate_andes, ToolCallerNode
+from ._common import *
 
 @tool
-def add_fault(bus: int, tfault: float, tclear: float, runtime: ToolRuntime) -> Command:
+def add_fault(bus: int, tfault: float, tclear: float, runtime: ToolRuntime[AgentContext]) -> Command:
     '''
     Add a bus fault to the loaded model.
     
