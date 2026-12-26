@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 
-from langchain.tools import tool, ToolRuntime
+from langchain.tools import tool, ToolException, ToolRuntime
+from langgraph.types import Command
 
-from ._common import ReturnStatus, ToolCallerNode
+from ._common import test_recreate_andes, ToolCallerNode
 
 @tool
-def add_fault(bus: int, tfault: float, tclear: float, runtime: ToolRuntime) -> ReturnStatus:
+def add_fault(bus: int, tfault: float, tclear: float, runtime: ToolRuntime) -> Command:
     '''
     Add a bus fault to the loaded model.
     
@@ -13,21 +14,24 @@ def add_fault(bus: int, tfault: float, tclear: float, runtime: ToolRuntime) -> R
     * bus: The ID of the bus to trigger a fault on.
     * tfault: The time (seconds) at which the fault is triggered.
     * tclear: The time (seconds) at which the fault is resolved.
-    
-    Returns: a status object describing if the call was successful or failed.
     '''
 
     ss = runtime.state.get("ss")
     
     if ss is None:
-        return ReturnStatus.failure("No model is loaded")
+        raise ToolException("No model is loaded")
     
-    if bus not in ss.Bus.idx.v:
-        return ReturnStatus.failure("Bus ID \"{}\" is not present in the model (valid bus IDs are \"{}\")", bus, "\", \"".join(ss.Bus.idx.v))
+    #if bus not in ss.Bus.idx.v:
+    #    raise ToolException("Bus ID \"{}\" is not present in the model (valid bus IDs are \"{}\")".format(bus, "\", \"".join(ss.Bus.idx.v)))
         
-    ss.add("Fault", bus=bus, tf=tfault, tc=tclear)
+        
+    ss_steps = runtime.state["ss_steps"] + [{
+        "func": "add",
+        "args": ["Fault"],
+        "kwargs": {"bus": bus, "tf": tfault, "tc": tclear}
+    }]
     
-    return ReturnStatus.success()
+    return test_recreate_andes(ss_steps, runtime)
 
 class AddFaultNode(ToolCallerNode):
     TOOLS = [add_fault]

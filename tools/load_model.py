@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 
 import json
-import uuid
 
 import andes
 from langchain.tools import tool, ToolRuntime
 from langgraph.types import Command
 from langchain.messages import ToolMessage
 
-from ._common import SS_GLOBAL, ReturnStatus, ToolCallerNode
+from ._common import test_recreate_andes, ToolCallerNode
 
 @tool
 def load_model(filename: str, test_case: bool, runtime: ToolRuntime) -> Command:
@@ -20,30 +19,13 @@ def load_model(filename: str, test_case: bool, runtime: ToolRuntime) -> Command:
     * test_case: True if the model is a premade test case (this should be considered the default behavior), false otherwise.
     '''
     
-    update = {}
+    ss_steps = [{
+        "func": "load",
+        "args": [andes.get_case(filename) if test_case else filename],
+        "kwargs": {"setup": False}
+    }]
     
-    try:
-        if test_case:
-            ss = andes.load(andes.get_case(filename), setup=False)
-        else:
-            ss = andes.load(filename, setup=False)
-    except Exception as err:
-        update["messages"] = [ToolMessage(
-            status="error",
-            content=err,
-            tool_call_id=runtime.tool_call_id
-        )]
-    else:
-        ss_key = str(uuid.uuid4())
-        SS_GLOBAL[ss_key] = ss
-        update["ss"] = ss_key
-        update["messages"] = [ToolMessage(
-            status="success",
-            content=ss,
-            tool_call_id=runtime.tool_call_id
-        )]
-        
-    return Command(update=update)
+    return test_recreate_andes(ss_steps, runtime)
     
 class LoadModelNode(ToolCallerNode):
     TOOLS = [load_model]

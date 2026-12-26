@@ -6,10 +6,10 @@ import uuid
 import andes
 from langchain_core.runnables import RunnableLambda
 from langchain.messages import AIMessage
-from langchain.tools import tool, ToolRuntime
+from langchain.tools import tool, ToolException, ToolRuntime
 from typing_extensions import TypedDict, Literal, Optional
 
-from ._common import SS_GLOBAL
+from ._common import recreate_andes
 
 class PFlowGeneratorResult(TypedDict):
     gen_id: str
@@ -37,11 +37,13 @@ def run_pflow(runtime: ToolRuntime) -> list[PFlowResult]:
     '''
     Run a power flow simulation on the model.
     '''
-    ss = SS_GLOBAL.get(runtime.state.get("ss"))
     
-    if ss is None:
-        pass # TODO handle error
+    if "ss_steps" not in runtime.state:
+        raise ToolException("No model is loaded (run load_model first)")
         
+    ss = recreate_andes(runtime.state["ss_steps"])
+        
+    print(ss)
     #ss = copy.deepcopy(ss)
     ss.setup()
     ss.PFlow.run()

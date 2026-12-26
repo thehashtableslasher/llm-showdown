@@ -6,19 +6,18 @@ import uuid
 import andes
 from langchain_core.runnables import RunnableLambda
 from langchain.messages import AIMessage
-from langchain.tools import tool, ToolRuntime
-
-from ._common import SS_GLOBAL
+from langchain.tools import tool, ToolException, ToolRuntime
 
 @tool
 def run_tds(runtime: ToolRuntime) -> list[float]:
     '''
     Run a time-domain simulation on the model. Returns the final values of OMEGA.
     '''
-    ss = SS_GLOBAL.get(runtime.state.get("ss"))
+    
+    ss = runtime.state.get("ss")
     
     if ss is None:
-        pass # TODO handle error
+        raise ToolException("No model is loaded")
         
     #ss = copy.deepcopy(ss)
     ss.setup()

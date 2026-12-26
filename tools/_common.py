@@ -1,22 +1,39 @@
 #!/usr/bin/env python3
 
+import andes
 from langchain_core.runnables import Runnable
-from langchain.messages import HumanMessage, SystemMessage
+from langchain.messages import HumanMessage, SystemMessage, ToolMessage
+from langgraph.types import Command
 from typing_extensions import Literal, Optional, TypedDict
 
-SS_GLOBAL = {}
-
-class ReturnStatus(TypedDict):
-    status: Literal["Success", "Failure"]
-    extra: Optional[str]
+def recreate_andes(ss_steps):
+    ss = getattr(andes, ss_steps[0]["func"])(*ss_steps[0].get("args", []), **ss_steps[0].get("kwargs", {}))
     
-    @staticmethod
-    def success():
-        return {"status": "Success"}
+    for step in ss_steps[1:]:
+        getattr(ss, step["func"])(*step.get("args", []), **step.get("kwargs", {}))
         
-    @staticmethod
-    def failure(fstring, *args, **kwargs):
-        return {"status": "Failure", "extra": fstring.format(*args, **kwargs)}
+    return ss
+
+def test_recreate_andes(ss_steps, runtime):
+    update = {}
+    
+    try:
+        ss = recreate_andes(ss_steps)
+    except Exception as err:
+        update["messages"] = [ToolMessage(
+            status="error",
+            content=err,
+            tool_call_id=runtime.tool_call_id
+        )]
+    else:
+        update["ss_steps"] = ss_steps
+        update["messages"] = [ToolMessage(
+            status="success",
+            content=ss,
+            tool_call_id=runtime.tool_call_id
+        )]
+        
+    return Command(update=update)
 
 class ToolCallerNode(Runnable):
     def __init__(self, llm):

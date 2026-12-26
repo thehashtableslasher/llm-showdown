@@ -8,6 +8,7 @@ import uuid
 import andes
 from langchain.agents import create_agent
 from langchain.messages import AIMessage, HumanMessage, SystemMessage
+from langgraph.channels import UntrackedValue
 from langgraph.graph import StateGraph, MessagesState, START, END
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
@@ -19,7 +20,7 @@ from tools import *
 
 class ReActState(MessagesState):
     messages: Annotated[list, add_messages]
-    ss: str
+    ss_steps: list
     next_step: str
 
 class ThinkerResult(BaseModel):

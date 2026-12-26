@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 
 from langchain.tools import tool, ToolRuntime
+from langgraph.types import Command
 from typing_extensions import Literal
 
-from ._common import ReturnStatus, ToolCallerNode
+from ._common import test_recreate_andes, ToolCallerNode
 
 @tool
-def add_trip(kind: Literal["GENROU", "PQ", "Line"], device: str, ttrip: float, runtime: ToolRuntime) -> ReturnStatus:
+def add_trip(kind: Literal["GENROU", "PQ", "Line"], device: str, ttrip: float, runtime: ToolRuntime) -> Command:
     '''
     Add a device trip to the loaded model.
     
@@ -17,21 +18,21 @@ def add_trip(kind: Literal["GENROU", "PQ", "Line"], device: str, ttrip: float, r
       - Line: used to add a transformer trip
     * device: The device ID to add the trip to.
     * ttrip: The time (seconds) at which the selected device is tripped.
-    
-    Returns: a status object describing if the call was successful or failed.
     '''
-
-    ss = runtime.state.get("ss")
     
-    if ss is None:
-        return ReturnStatus.failure("No model is loaded")
-    
-    if bus not in getattr(ss, kind).idx.v:
-        return ReturnStatus.failure("Device ID \"{}\" is not present in the model (valid device IDs for {} are \"{}\")", device, kind, "\", \"".join(getattr(ss, kind).idx.v))
+    if "ss_steps" not in runtime.state:
+        raise ToolException("No model is loaded (run load_model first)")
         
-    ss.add("Toggle", model=kind, dev=device, t=ttrip)
+    #if bus not in getattr(ss, kind).idx.v:
+    #    raise ToolException("Device ID \"{}\" is not present in the model (valid device IDs for {} are \"{}\")".format(device, kind, "\", \"".join(getattr(ss, kind).idx.v)))
+        
+    ss_steps = runtime.state["ss_steps"] + [{
+        "func": "add",
+        "args": ["Toggle"],
+        "kwargs": {"model": kind, "dev": device, "t": ttrip}
+    }]
     
-    return ReturnStatus.success()
+    return test_recreate_andes(ss_steps, runtime)
 
 class AddTripNode(ToolCallerNode):
     TOOLS = [add_trip]
