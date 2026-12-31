@@ -15,11 +15,9 @@ def add_fault(bus: int, tfault: float, tclear: float, runtime: ToolRuntime[Agent
     * tfault: The time (seconds) at which the fault is triggered.
     * tclear: The time (seconds) at which the fault is resolved.
     '''
-
-    ss = runtime.state.get("ss")
     
-    if ss is None:
-        raise ToolException("No model is loaded")
+    if "ss_steps" not in runtime.state:
+        raise ToolException("No model is loaded (run load_model first)")
     
     #if bus not in ss.Bus.idx.v:
     #    raise ToolException("Bus ID \"{}\" is not present in the model (valid bus IDs are \"{}\")".format(bus, "\", \"".join(ss.Bus.idx.v)))

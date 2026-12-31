@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 
 import json
-from dataclasses import dataclass
 
 import andes
 from langchain.tools import tool, ToolRuntime
